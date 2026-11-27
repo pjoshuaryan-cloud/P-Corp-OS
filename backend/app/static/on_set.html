@@ -16,6 +16,7 @@
   :root {
     --bg: #101215; --panel: #1b1e24; --panel-2: #262a33; --line: #323844; --text: #f2f4f7; --muted: #a2aab8;
     --accent: #3fc1b0; --accent-ink: #06201c; --warn: #f0b24d; --warn-ink: #2a1a02; --bad: #ef7a6d; --bad-ink: #2a0906; --good: #62c98a;
+    --ref: #b9a6ff; --ref-ink: #1d1240;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
@@ -51,6 +52,7 @@
   .kind { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; margin-right: 6px; vertical-align: 1px; }
   .kind.video { background: var(--accent); color: var(--accent-ink); }
   .kind.photo { background: var(--warn); color: var(--warn-ink); }
+  .kind.ref { background: var(--ref); color: var(--ref-ink); }
   .done .kind { opacity: .55; }
   main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
   .moment { display: flex; align-items: baseline; gap: 8px; margin: 20px 0 6px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }

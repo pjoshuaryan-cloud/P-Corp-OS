@@ -127,7 +127,9 @@ function shotRow(item, ticks, waiting) {
   const words = el("span", "words");
   const what = el("span", "what");
   if (KIND_LABELS[item.kind]) what.appendChild(el("span", `kind ${item.kind}`, KIND_LABELS[item.kind]));
-  what.append(item.description);
+  const ref = /^ref:\s*/i.exec(item.description);   // a reference shot (typed "REF: ..."): its own colour label, without the typed prefix
+  if (ref) what.appendChild(el("span", "kind ref", "Ref"));
+  what.append(ref ? item.description.slice(ref[0].length) : item.description);
   words.appendChild(what);
   const meta = [item.priority_label, item.size_label, item.owner].filter(Boolean).join(" · ");
   if (meta) { const m = el("span", "meta", meta); m.style.display = "block"; words.appendChild(m); }
