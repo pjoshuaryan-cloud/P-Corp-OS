@@ -1318,6 +1318,18 @@ async def postgres_pool_scope(request: Request, call_next):
         return await call_next(request)
 
 
+@app.middleware("http")
+async def static_pages_revalidate(request: Request, call_next):
+    """Pages and their scripts under /static always check for a newer copy (2026-11-28). With no cache header at all, Safari kept serving an old on_set.js
+    to a crew phone for hours after an update was live, and the Mac's Coverage page went stale the same way. "no-cache" still lets the browser keep its copy:
+    it just asks first, and an unchanged file comes back as a tiny 304."""
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/static/") and path.endswith((".html", ".js", ".css")):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 # Just the apple-touch-icon for now (mobile.html's "Add to Home Screen"
 # support) -- unauthenticated like /mobile itself, since it's a static
 # icon with no sensitive content.
