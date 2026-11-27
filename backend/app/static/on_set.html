@@ -44,6 +44,14 @@
   .filters { display: flex; gap: 6px; padding: 12px 16px 2px; }
   .filters button { flex: 1; min-height: 38px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
   .filters button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 650; }
+  .kinds { padding-top: 8px; }
+  .kinds[hidden] { display: none; }
+  #kindCount { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  #kindCount:empty { display: none; }
+  .kind { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; margin-right: 6px; vertical-align: 1px; }
+  .kind.video { background: var(--accent); color: var(--accent-ink); }
+  .kind.photo { background: var(--warn); color: var(--warn-ink); }
+  .done .kind { opacity: .55; }
   main { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
   .moment { display: flex; align-items: baseline; gap: 8px; margin: 20px 0 6px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
   .moment .time { font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
@@ -95,6 +103,7 @@
   <div class="sub" id="sub"></div>
   <div class="track"><div id="fill"></div></div>
   <div id="count"></div>
+  <div id="kindCount"></div>
   <div id="alerts" role="status"></div>
 </header>
 <div id="moreAlerts" role="status"></div>
@@ -102,6 +111,11 @@
   <button data-filter="all" aria-pressed="true">All</button>
   <button data-filter="left" aria-pressed="false">Still to get</button>
   <button data-filter="mine" aria-pressed="false" id="mineBtn">Mine</button>
+</div>
+<div class="filters kinds" id="kinds" hidden>
+  <button data-kind="" aria-pressed="true">Video &amp; photo</button>
+  <button data-kind="video" aria-pressed="false">Video</button>
+  <button data-kind="photo" aria-pressed="false">Photo</button>
 </div>
 <main id="main"><div class="empty" id="loading">Loading…</div></main>
 <form id="say" hidden>

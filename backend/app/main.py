@@ -3736,6 +3736,7 @@ class CoverageItemRequest(BaseModel):
     shot_size: str | None = None
     priority: str | None = None
     owner: str | None = None
+    kind: str | None = None   # "video", "photo", "" (not said), or "both" when adding (two shots)
 
 
 class CoverageDraftRequest(BaseModel):
@@ -4034,6 +4035,7 @@ class SetItemRequest(BaseModel):
     size: str | None = Field(default=None, max_length=40)
     priority: str | None = Field(default=None, max_length=40)
     owner: str | None = Field(default=None, max_length=80)
+    kind: str | None = Field(default=None, max_length=10)
 
 
 class SetMomentTimeRequest(BaseModel):

@@ -246,6 +246,21 @@ function choice(row, name, values, text) {
   for (const v of values) { const o = el("option", "", text(v)); o.value = v; o.selected = row[name] === v; s.appendChild(o); }
   s.onchange = () => saveItem(row.id, { [name]: s.value }); return s;
 }
+// Video or photo (2026-11-27). "Video + photo" makes this one the video shot and adds a photo copy, so each discipline ticks its own.
+const KIND_NAMES = { "": "Not set", video: "Video", photo: "Photo" };
+function kindChoice(r) {
+  const s = el("select"); s.setAttribute("aria-label", "Video or photo");
+  for (const [v, t] of [...Object.entries(KIND_NAMES), ["both", "Video + photo"]]) { const o = el("option", "", t); o.value = v; o.selected = (r.kind || "") === v; s.appendChild(o); }
+  s.onchange = async () => {
+    if (s.value !== "both") { saveItem(r.id, { kind: s.value }); return; }
+    try {
+      await post(`/post/coverage/${planId}/items/${r.id}`, { kind: "video" });
+      await post(`/post/coverage/${planId}/items`, { description: r.description, moment: r.moment, time: r.time || "", shot_size: r.shot_size, priority: r.priority, owner: r.owner || "", kind: "photo" });
+      toast("Added a photo copy of this shot."); await load();
+    } catch (e) { toast(e.message, true); load(); }
+  };
+  return s;
+}
 function renderOnSet(main) {
   if (!onSet) return;
   const card = el("div", "card"), when = (iso) => new Date(iso).toLocaleDateString([], { day: "numeric", month: "short" });
@@ -291,7 +306,7 @@ function renderList(main) {
   head.appendChild(el("div", "spacer"));
   head.lastChild.style.flex = "1";
   const add = el("button", "", "Add a shot");
-  add.onclick = async () => { const last = data.rows[data.rows.length - 1]; try { await post(`/post/coverage/${planId}/items`, { description: "New shot", moment: last ? last.moment : "General", priority: "must" }); await load(); } catch (e) { toast(e.message, true); } };
+  add.onclick = async () => { const last = data.rows[data.rows.length - 1]; try { await post(`/post/coverage/${planId}/items`, { description: "New shot", moment: last ? last.moment : "General", priority: "must", kind: (last && last.kind) || "" }); await load(); } catch (e) { toast(e.message, true); } };
   head.appendChild(add);
   if (overview.templates.length) {
     const pick = el("select"); pick.setAttribute("aria-label", "Add shots from a template"); pick.appendChild(el("option", "", "Add from template…"));
@@ -320,18 +335,18 @@ function renderList(main) {
   card.appendChild(head);
   if (!empty) {
     const wrap = el("div", "scroll"), table = el("table"), thead = el("tr");
-    for (const [h, w] of [["Shot", "40%"], ["Moment", "14%"], ["Time", "7%"], ["Size", "14%"], ["Priority", "13%"], ["Who", "9%"], ["", "3%"]]) { const th = el("th", "", h); th.style.width = w; thead.appendChild(th); }
+    for (const [h, w] of [["Shot", "34%"], ["Moment", "13%"], ["Time", "7%"], ["Type", "9%"], ["Size", "13%"], ["Priority", "12%"], ["Who", "9%"], ["", "3%"]]) { const th = el("th", "", h); th.style.width = w; thead.appendChild(th); }
     table.appendChild(thead);
     const moments = [...new Set(data.rows.map((r) => r.moment))];
     const untimed = moments.filter((m) => !data.rows.some((r) => r.moment === m && r.time)).length;
     if (untimed) { const hint = el("div", "muted", `${untimed} of ${moments.length} moment${moments.length === 1 ? " has" : "s have"} no time yet. A time on one shot in a moment is enough for the phone warnings.`); hint.style.margin = "4px 0 8px"; wrap.appendChild(hint); }
     const list = el("datalist"); list.id = "momentList"; for (const m of moments) { const o = el("option"); o.value = m; list.appendChild(o); } card.appendChild(list);
     for (const m of moments) {
-      const mr = el("tr", "moment"), td = el("td", "", m); td.colSpan = 7; mr.appendChild(td); table.appendChild(mr);
+      const mr = el("tr", "moment"), td = el("td", "", m); td.colSpan = 8; mr.appendChild(td); table.appendChild(mr);
       for (const r of data.rows.filter((x) => x.moment === m)) {
         const tr = el("tr", r.priority === "must" ? "must" : ""), cell = (n) => { const t = el("td"); t.appendChild(n); tr.appendChild(t); };
         cell(field(r, "description", "shotname")); const mi = field(r, "moment"); mi.setAttribute("list", "momentList"); cell(mi); cell(field(r, "time"));
-        cell(choice(r, "shot_size", data.shot_sizes, label)); cell(choice(r, "priority", Object.keys(data.priorities), (v) => data.priorities[v])); cell(field(r, "owner"));
+        cell(kindChoice(r)); cell(choice(r, "shot_size", data.shot_sizes, label)); cell(choice(r, "priority", Object.keys(data.priorities), (v) => data.priorities[v])); cell(field(r, "owner"));
         const del = el("button", "quiet", "×"); del.title = "Remove this shot"; del.setAttribute("aria-label", "Remove this shot"); del.style.padding = "2px 8px";
         del.onclick = async () => { try { await api(`/post/coverage/${planId}/items/${r.id}`, { method: "DELETE" }); load(); } catch (e) { toast(e.message, true); } };
         cell(del); table.appendChild(tr);
@@ -390,7 +405,7 @@ function shotRow(r) {
   const row = el("div", "shot"), names = { covered: "Covered", weak: "Weak", missing: "Missing", unchecked: "Not checked" };
   row.appendChild(el("div", `pill ${r.status}`, names[r.status]));
   const what = el("div", "what"); what.appendChild(el(r.priority === "must" ? "b" : "span", "", r.description));
-  what.appendChild(el("div", "muted", [data.priorities[r.priority], r.shot_size !== "any" ? label(r.shot_size) : null, r.owner || null].filter(Boolean).join(" · ")));
+  what.appendChild(el("div", "muted", [r.kind ? KIND_NAMES[r.kind] : null, data.priorities[r.priority], r.shot_size !== "any" ? label(r.shot_size) : null, r.owner || null].filter(Boolean).join(" · ")));
   if (r.reason && !r.yours) what.appendChild(el("div", "muted", r.reason));
   const tick = onSet && onSet.ticks[r.id];
   if (tick && tick.done) what.appendChild(el("div", "ticked", `Ticked on set by ${tick.by}, ${new Date(tick.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}${tick.note ? `: ${tick.note}` : ""}`));

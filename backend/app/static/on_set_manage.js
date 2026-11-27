@@ -90,9 +90,13 @@ $("newSave").onclick = async () => {
 };
 
 // ---- one list -------------------------------------------------------------------------------------------------------------------------------------------------
+const KIND_LABELS = { video: "Video", photo: "Photo" };
 function shotRow(item, tick) {
   const row = el("button", `shot${item.priority === "must" ? " must" : ""}${tick && tick.done ? " done" : ""}`); row.type = "button";
-  row.appendChild(el("span", "what", item.description));
+  const what = el("span", "what");
+  if (KIND_LABELS[item.kind]) what.appendChild(el("span", `kind ${item.kind}`, KIND_LABELS[item.kind]));
+  what.append(item.description);
+  row.appendChild(what);
   const meta = [item.priority_label, item.size_label, item.owner].filter(Boolean).join(" · ");
   if (meta) row.appendChild(el("span", "meta", meta));
   if (tick && tick.done) row.appendChild(el("span", "by", `${tick.by}, ${clock(tick.at)}${tick.note ? ` · ${tick.note}` : ""}`));
@@ -128,6 +132,9 @@ function renderList() {
   const progress = el("div", "progress"), track = el("div", "track"), fill = el("div"); fill.id = "fill"; fill.style.width = `${current.total ? (100 * current.done) / current.total : 0}%`;
   track.appendChild(fill); progress.append(track, `${current.done} of ${current.total} shots ticked`);
   if (current.must_left) { progress.append(" · "); progress.appendChild(el("span", "must-left", `${current.must_left} must-have${current.must_left === 1 ? "" : "s"} left`)); }
+  // Video and photo apart (2026-11-27), so you see both disciplines at a glance.
+  const kinds = Object.keys(KIND_LABELS).map((k) => { const of = current.items.filter((i) => i.kind === k); if (!of.length) return ""; const done = of.filter((i) => current.ticks[i.id] && current.ticks[i.id].done).length; return `${KIND_LABELS[k]} ${done}/${of.length}`; }).filter(Boolean);
+  if (kinds.length) progress.appendChild(el("span", "kind-count", kinds.join(" · ")));
   main.appendChild(progress);
 
   if (!current.items.length && !(current.draft && current.draft.state === "running")) main.appendChild(el("div", "empty", "No shots yet. Add the first one below, or draft them from a brief."));
@@ -203,6 +210,8 @@ function fillChoices() {
   for (const [k, v] of Object.entries(overview.priorities)) { const o = el("option", "", v); o.value = k; pri.appendChild(o); }
   const moments = $("momentList"); moments.textContent = "";
   for (const m of new Set(current.items.map((i) => i.moment))) { const o = el("option"); o.value = m; moments.appendChild(o); }
+  const kind = $("shotKind"); kind.textContent = "";
+  for (const [k, v] of [["", "Not set"], ["video", "Video"], ["photo", "Photo"], ...(editing ? [] : [["both", "Both (adds one of each)"]])]) { const o = el("option", "", v); o.value = k; kind.appendChild(o); }
   const owners = $("ownerList"); owners.textContent = "";
   for (const m of new Set(current.items.map((i) => i.owner).filter(Boolean))) { const o = el("option"); o.value = m; owners.appendChild(o); }
 }
@@ -213,6 +222,7 @@ async function openShot(item) {
   $("shotTitle").textContent = item ? "Change this shot" : "Add a shot";
   $("shotWhat").value = item ? item.description : ""; $("shotMoment").value = item ? item.moment : (last ? last.moment : "");
   $("shotSize").value = item ? item.size : "any"; $("shotPriority").value = item ? item.priority : "must"; $("shotOwner").value = item ? item.owner : "";
+  $("shotKind").value = item ? item.kind || "" : (last && last.kind) || "";
   $("shotDelete").hidden = !item;
   $("shotDialog").showModal();
 }
@@ -222,7 +232,7 @@ $("shotSave").onclick = async () => {
   if (!description) { $("shotWhat").focus(); return; }
   const moment = $("shotMoment").value.trim() || "General";
   const known = current.items.find((i) => i.moment === moment && i.time);
-  const fields = { description, moment, size: $("shotSize").value, priority: $("shotPriority").value, owner: $("shotOwner").value.trim() };
+  const fields = { description, moment, size: $("shotSize").value, priority: $("shotPriority").value, owner: $("shotOwner").value.trim(), kind: $("shotKind").value };
   if (!editing && known) fields.time = known.time;
   $("shotSave").disabled = true;
   try {

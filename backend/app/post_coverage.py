@@ -41,8 +41,11 @@ PRIORITIES: dict[str, str] = CONFIG["priorities"]
 SHOT_SIZES = ("any", *sl.VOCAB["shot_size"])
 STATUSES = ("covered", "weak", "missing")
 STATUS_LABELS = {"covered": "Covered", "weak": "Weak", "missing": "Missing", "unchecked": "Not checked"}
-ITEM_FIELDS = ("moment", "time", "description", "shot_size", "priority", "owner")
-TEMPLATE_FIELDS = ("moment", "description", "shot_size", "priority", "owner")
+ITEM_FIELDS = ("moment", "time", "description", "shot_size", "priority", "owner", "kind")
+TEMPLATE_FIELDS = ("moment", "description", "shot_size", "priority", "owner", "kind")
+# Photo or video (2026-11-27, a shoot with both). "" = not said, as every shot made before this was. "both" is only a way of ADDING: it makes two shots, one each,
+# so each discipline ticks its own and ticks never need to mean two things.
+KINDS = {"": "", "video": "Video", "photo": "Photo"}
 _PLAN_ID = re.compile(r"^c[0-9a-f]{12}$")
 _TEMPLATE_ID = re.compile(r"^t[0-9a-f]{12}$")
 ShootLogError = sl.ShootLogError
@@ -115,7 +118,8 @@ def plan_for_log(log_key: str) -> dict[str, Any] | None:
 
 def clean_item(fields: dict[str, Any], existing: dict[str, Any] | None = None) -> dict[str, Any]:
     """An item with only known fields and known words, or ShootLogError saying what's wrong."""
-    item = dict(existing or {"moment": "", "time": "", "description": "", "shot_size": "any", "priority": "should", "owner": ""})
+    item = dict(existing or {"moment": "", "time": "", "description": "", "shot_size": "any", "priority": "should", "owner": "", "kind": ""})
+    item.setdefault("kind", "")
     for field in ITEM_FIELDS:
         if field in fields and fields[field] is not None:
             if not isinstance(fields[field], str):
@@ -131,7 +135,16 @@ def clean_item(fields: dict[str, Any], existing: dict[str, Any] | None = None) -
         raise ShootLogError(f"Shot size has to be one of: {', '.join(SHOT_SIZES)}.")
     if item["priority"] not in PRIORITIES:
         raise ShootLogError(f"Priority has to be one of: {', '.join(PRIORITIES)}.")
+    if item["kind"] not in KINDS:
+        raise ShootLogError("Type has to be video or photo.")
     return item
+
+
+def _split_both(fields: dict[str, Any]) -> list[dict[str, Any]]:
+    """A shot added as "both": one for video, one for photo."""
+    if (fields.get("kind") or "").strip() == "both":
+        return [{**fields, "kind": "video"}, {**fields, "kind": "photo"}]
+    return [fields]
 
 
 def _moment_id(plan: dict[str, Any], moment: str) -> int:
@@ -152,11 +165,13 @@ def _add(plan: dict[str, Any], item: dict[str, Any], source: str) -> dict[str, A
 
 
 def add_item(plan_id: str, fields: dict[str, Any]) -> dict[str, Any]:
+    """The added shot (the video one, when it was added as both)."""
     plan = load_plan(plan_id)
-    item = _add(plan, clean_item(fields), "user")
+    cleaned = [clean_item(f) for f in _split_both(fields)]   # all checked before any is added
+    added = [_add(plan, item, "user") for item in cleaned]
     plan["approved_at"] = None
     save_plan(plan)
-    return item
+    return added[0]
 
 
 def update_item(plan_id: str, item_id: str, fields: dict[str, Any]) -> dict[str, Any]:
@@ -390,8 +405,14 @@ def save_on_set_local(plan_id: str, data: dict[str, Any]) -> None:
 def on_set_items(plan: dict[str, Any]) -> list[dict[str, Any]]:
     """The list as phones get it. Only what a shooter needs: never the brief, the linked shoot, costs, or anything from the report."""
     labels = sl.CONFIG["labels"]
-    return [{"id": i["id"], "moment": i["moment"], "time": i["time"], "description": i["description"], "size": i["shot_size"], "size_label": "" if i["shot_size"] == "any" else labels.get(i["shot_size"], i["shot_size"]),
-             "priority": i["priority"], "priority_label": PRIORITIES[i["priority"]], "owner": i["owner"]} for i in plan["items"]]
+    out = []
+    for i in plan["items"]:
+        row = {"id": i["id"], "moment": i["moment"], "time": i["time"], "description": i["description"], "size": i["shot_size"], "size_label": "" if i["shot_size"] == "any" else labels.get(i["shot_size"], i["shot_size"]),
+               "priority": i["priority"], "priority_label": PRIORITIES[i["priority"]], "owner": i["owner"]}
+        if i.get("kind"):   # only when set, so a list made before types existed reaches phones exactly as before
+            row["kind"] = i["kind"]
+        out.append(row)
+    return out
 
 
 def on_set_hash(plan: dict[str, Any], shoot_date: str) -> str:
@@ -416,7 +437,8 @@ def save_on_set_ticks(plan_id: str, ticks: dict[str, dict[str, Any]]) -> None:
 
 
 def _item_from_phone(item: dict[str, Any], source: str) -> dict[str, Any]:
-    return {**clean_item({"moment": item["moment"], "time": item["time"], "description": item["description"], "shot_size": item["size"], "priority": item["priority"], "owner": item["owner"]}), "id": item["id"], "source": source}
+    return {**clean_item({"moment": item["moment"], "time": item["time"], "description": item["description"], "shot_size": item["size"], "priority": item["priority"], "owner": item["owner"],
+                          "kind": item.get("kind") or ""}), "id": item["id"], "source": source}
 
 
 def adopt_on_set_list(plan_id: str, link: dict[str, Any]) -> None:
@@ -514,7 +536,13 @@ def summarise(results: list[dict[str, Any]], items: list[dict[str, Any]]) -> dic
 def _results(plan: dict[str, Any], clips: list[dict[str, Any]]) -> list[dict[str, Any]]:
     by_id = {c["id"]: c for c in clips}
     report, overrides = load_report(plan["id"]), load_overrides(plan["id"])
-    return [item_result(i, report["items"].get(i["id"]), by_id, overrides.get(i["id"])) for i in plan["items"]]
+    out = []
+    for i in plan["items"]:
+        result = item_result(i, report["items"].get(i["id"]), by_id, overrides.get(i["id"]))
+        if i.get("kind") == "photo" and result["status"] == "unchecked":
+            result["reason"] = "A photo: the footage check only reads video, so this one is the photographer's tick."
+        out.append(result)
+    return out
 
 
 def _log_clips(plan: dict[str, Any]) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
@@ -835,9 +863,11 @@ def _image(data: bytes) -> dict[str, Any]:
 def items_to_check(plan: dict[str, Any], recheck: bool) -> list[dict[str, Any]]:
     report = load_report(plan["id"])
     if recheck:
-        return list(plan["items"])
+        return [i for i in plan["items"] if i.get("kind") != "photo"]
     out = []
     for item in plan["items"]:
+        if item.get("kind") == "photo":   # the check reads video clips; a photo shot is the photographer's tick
+            continue
         row = report["items"].get(item["id"])
         if row is None or row.get("fingerprint") != fingerprint(item) or row.get("error"):
             out.append(item)
@@ -1052,7 +1082,8 @@ def shot_list_pdf(plan_id: str) -> bytes:
         rows = [[Paragraph(x.upper(), t["head"]) for x in ("", "Shot", "Size", "Priority", "Who")]]
         for i in items:
             bold = i["priority"] == "must"
-            rows.append([_tick_box(t), Paragraph(f"<b>{_text(i['description'])}</b>" if bold else _text(i["description"]), t["cell"]), Paragraph(_text("Any" if i["shot_size"] == "any" else sl.label_for(i["shot_size"])), t["cell"]),
+            kind = f"<font color='#5C6370'>{KINDS[i['kind']].upper()}</font>&nbsp; " if i.get("kind") in ("video", "photo") else ""   # 2026-11-27
+            rows.append([_tick_box(t), Paragraph(kind + (f"<b>{_text(i['description'])}</b>" if bold else _text(i["description"])), t["cell"]), Paragraph(_text("Any" if i["shot_size"] == "any" else sl.label_for(i["shot_size"])), t["cell"]),
                          Paragraph(_text(PRIORITIES[i["priority"]]), t["cell"]), Paragraph(_text(i["owner"]), t["cell"])])
         table = Table(rows, colWidths=[width * .05, width * .53, width * .14, width * .16, width * .12], repeatRows=1)
         style = [("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4.5), ("LINEBELOW", (0, 0), (-1, 0), 0.8, t["ink"]), ("LINEBELOW", (0, 1), (-1, -1), 0.4, t["line"])]

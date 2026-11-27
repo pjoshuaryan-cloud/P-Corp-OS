@@ -26,6 +26,7 @@ _ON_SET = _COVERAGE["on_set"]
 LABELS: dict[str, str] = _CONFIG["labels"]
 PRIORITIES: dict[str, str] = _COVERAGE["priorities"]
 SIZES = ("any", *_CONFIG["vocabulary"]["shot_size"])
+KINDS = ("", "video", "photo")
 MAX_ITEMS = 300
 MAX_DRAFT_BODY_BYTES = 24 * 1024 * 1024
 MAX_DRAFTS_AT_ONCE = 2
@@ -46,6 +47,13 @@ def clean_date(raw: Any) -> str:
 def clean_item(fields: dict[str, Any], existing: dict[str, Any] | None = None) -> dict[str, Any]:
     """A shot in the form phones get, from what a person typed or a template holds."""
     item = dict(existing or {"id": "p" + secrets.token_hex(5), "moment": "", "time": "", "description": "", "size": "any", "priority": "should", "owner": ""})
+    kind = fields.get("kind")
+    if kind is not None:   # photo or video (2026-11-27); "" clears it. Kept off the item when unset, so older lists look exactly as before.
+        if kind not in KINDS:
+            raise ListError("Type has to be video or photo.")
+        item.pop("kind", None)
+        if kind:
+            item["kind"] = kind
     names = {"shot_size": "size"}
     for field, value in fields.items():
         key = names.get(field, field)
@@ -136,9 +144,11 @@ async def update_details(plan_id: str, fields: dict[str, Any], conn: Any = None)
 
 async def add_item(plan_id: str, fields: dict[str, Any], conn: Any = None) -> dict[str, Any] | None:
     def apply(link: dict[str, Any]) -> None:
-        if len(link["items"]) >= MAX_ITEMS:
+        both = fields.get("kind") == "both"   # added as both: one shot for video, one for photo, each ticked on its own
+        new = [clean_item({**fields, "kind": k}) for k in ("video", "photo")] if both else [clean_item(fields)]
+        if len(link["items"]) + len(new) > MAX_ITEMS:
             raise ListError(f"A list can hold {MAX_ITEMS} shots.")
-        link["items"].append(clean_item(fields))
+        link["items"].extend(new)
     return await _change(plan_id, apply, conn)
 
 

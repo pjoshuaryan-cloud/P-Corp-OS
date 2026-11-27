@@ -10,7 +10,7 @@ const token = match ? decodeURIComponent(match[1]) : null;
 const KEY = token ? `onset:${token.slice(0, 16)}` : null;
 
 // What survives a closed tab or a dead battery: the list, every tick seen, and ticks still waiting for signal.
-const state = { list: null, version: 0, lastId: 0, seen: {}, queue: [], me: "", offset: 0 };
+const state = { list: null, version: 0, lastId: 0, seen: {}, queue: [], me: "", offset: 0, kind: "" };   // kind: "" all, "video", "photo" (2026-11-27), kept on this phone
 let filter = "all", online = true, stopped = false, failures = 0, pollTimer = null, polling = false, flushing = false, noteItem = null, lastRender = "";
 
 function loadSaved() {
@@ -39,7 +39,7 @@ async function saysStopped(res) {
 function linkStopped() {
   stopped = true; clearTimeout(pollTimer);
   try { localStorage.removeItem(KEY); } catch (e) { /* nothing was saved */ }   // a stopped link takes its list off this phone too
-  for (const id of ["top", "filters", "say"]) $(id).hidden = true;
+  for (const id of ["top", "filters", "kinds", "say"]) $(id).hidden = true;
   const main = $("main"); main.textContent = "";
   const box = el("div"); box.id = "stopped";
   box.append(el("h2", "", "This link isn't active"), el("p", "", state.queue.length ? `${state.queue.length} tick${state.queue.length === 1 ? "" : "s"} on this phone didn't get sent. Ask whoever sent the link for a new one.` : "It's been stopped or has run out. Ask whoever sent it for a new one."));
@@ -115,6 +115,8 @@ function record(itemIds, done, note) {
 function ticksNow() { return L.foldTicks([...Object.values(state.seen), ...state.queue.map((e) => ({ item: e.item, done: e.done, by: e.by, note: e.note, at: e.at }))]); }
 function whenText(iso) { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }); }
 const isMine = (item) => item.owner && state.me && item.owner.toLowerCase() === state.me.toLowerCase();
+const KIND_LABELS = { video: "Video", photo: "Photo" };
+const kindOk = (item) => !state.kind || !KIND_LABELS[item.kind] || item.kind === state.kind;   // a shot with no type shows to everyone, so nobody misses it
 
 function shotRow(item, ticks, waiting) {
   const tick = ticks[item.id], done = !!(tick && tick.done);
@@ -123,7 +125,10 @@ function shotRow(item, ticks, waiting) {
   const box = el("span", "box"); box.setAttribute("aria-hidden", "true");
   box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; // fixed markup, nothing anyone typed
   const words = el("span", "words");
-  words.appendChild(el("span", "what", item.description));
+  const what = el("span", "what");
+  if (KIND_LABELS[item.kind]) what.appendChild(el("span", `kind ${item.kind}`, KIND_LABELS[item.kind]));
+  what.append(item.description);
+  words.appendChild(what);
   const meta = [item.priority_label, item.size_label, item.owner].filter(Boolean).join(" · ");
   if (meta) { const m = el("span", "meta", meta); m.style.display = "block"; words.appendChild(m); }
   if (done) {
@@ -147,8 +152,10 @@ function render() {
   const ticks = ticksNow(), waiting = new Set(state.queue.map((e) => e.item)), now = new Date();
   const p = L.progress(items, ticks), alerts = L.alertsFor(items, ticks, now, shootDate, settings);
   const hasMine = items.some(isMine);
+  const hasKinds = items.some((i) => KIND_LABELS[i.kind]);
+  if (!hasKinds || (state.kind && !items.some((i) => i.kind === state.kind))) state.kind = "";
   // Only touch the list when something changed, so a poll doesn't jump the page or eat a tap.
-  const fingerprint = JSON.stringify([items, ticks, [...waiting], filter, state.me, online, state.queue.length, alerts.map((a) => a.text)]);
+  const fingerprint = JSON.stringify([items, ticks, [...waiting], filter, state.kind, state.me, online, state.queue.length, alerts.map((a) => a.text)]);
   if (fingerprint === lastRender) return;
   lastRender = fingerprint;
   for (const id of ["top", "filters", "say"]) $(id).hidden = false;
@@ -165,12 +172,19 @@ function render() {
   // Only the most urgent warning stays pinned at the top: the rest scroll away, so the list keeps the screen.
   const box = $("alerts"), more = $("moreAlerts"); box.textContent = ""; more.textContent = "";
   alerts.forEach((a, i) => (i ? more : box).appendChild(el("div", `alert ${a.level}`, a.text)));
+  // Video and photo counts, so whoever runs the shoot sees both disciplines at a glance.
+  const kc = $("kindCount"); kc.textContent = "";
+  if (hasKinds) {
+    kc.textContent = Object.keys(KIND_LABELS).map((k) => { const of = items.filter((i) => i.kind === k); if (!of.length) return ""; const kp = L.progress(of, ticks); return `${KIND_LABELS[k]} ${kp.done}/${kp.total}`; }).filter(Boolean).join(" · ");
+  }
+  $("kinds").hidden = !hasKinds;
+  for (const b of document.querySelectorAll("#kinds button")) b.setAttribute("aria-pressed", String(b.dataset.kind === state.kind));
   $("mineBtn").hidden = !hasMine;
   if (filter === "mine" && !hasMine) filter = "all";
   for (const b of document.querySelectorAll("#filters button")) b.setAttribute("aria-pressed", String(b.dataset.filter === filter));
 
   const main = $("main"), keep = window.scrollY; main.textContent = "";
-  const show = (i) => (filter === "left" ? !(ticks[i.id] && ticks[i.id].done) : filter === "mine" ? isMine(i) : true);
+  const show = (i) => kindOk(i) && (filter === "left" ? !(ticks[i.id] && ticks[i.id].done) : filter === "mine" ? isMine(i) : true);
   let shown = 0;
   for (const moment of L.momentsOf(items)) {
     const rows = moment.items.filter(show);
@@ -179,7 +193,7 @@ function render() {
     main.appendChild(h);
     for (const item of rows) { main.appendChild(shotRow(item, ticks, waiting)); shown += 1; }
   }
-  if (!shown) main.appendChild(el("div", "empty", filter === "left" ? "Everything's ticked." : "No shots here."));
+  if (!shown) main.appendChild(el("div", "empty", filter === "left" ? `Everything${state.kind ? ` for ${KIND_LABELS[state.kind].toLowerCase()}` : ""}'s ticked.` : "No shots here."));
   window.scrollTo(0, keep);
 }
 
@@ -200,14 +214,14 @@ $("noteCancel").onclick = () => $("noteDialog").close();
 $("noteSave").onclick = () => { const note = $("noteInput").value.trim(); $("noteDialog").close(); if (note && noteItem) record([noteItem.id], true, note); };
 
 function showMatches(phrase) {
-  const items = state.list.items, ticks = ticksNow(), found = L.matchPhrase(phrase, items);
+  const items = state.list.items.filter(kindOk), ticks = ticksNow(), found = L.matchPhrase(phrase, items);   // a photographer's "got the ribbon cut" ticks the photo shot, not the video one
   if (!found.length) { toast(`No shot on the list matches "${phrase}".`); return; }
   $("matchSaid").textContent = `"${phrase}"`;
   const box = $("matchList"); box.textContent = "";
   for (const m of found) {
     const already = ticks[m.item.id] && ticks[m.item.id].done;
     const row = el("label", "match"), input = el("input"); input.type = "checkbox"; input.value = m.item.id; input.checked = m.strong && !already;
-    const text = el("span", "", m.item.description); text.appendChild(el("small", "", already ? `Already ticked by ${ticks[m.item.id].by}` : [m.item.size_label, m.item.moment].filter(Boolean).join(" · ")));
+    const text = el("span", "", m.item.description); text.appendChild(el("small", "", already ? `Already ticked by ${ticks[m.item.id].by}` : [KIND_LABELS[m.item.kind], m.item.size_label, m.item.moment].filter(Boolean).join(" · ")));
     row.append(input, text); box.appendChild(row);
   }
   const save2 = $("matchSave");
@@ -242,6 +256,7 @@ if (window.visualViewport) {
   visualViewport.addEventListener("scroll", fit);
 }
 for (const b of document.querySelectorAll("#filters button")) b.onclick = () => { filter = b.dataset.filter; render(); };
+for (const b of document.querySelectorAll("#kinds button")) b.onclick = () => { state.kind = b.dataset.kind; save(); render(); };
 document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(pollTimer); else poll(); });
 window.addEventListener("online", () => { clearTimeout(pollTimer); poll(); });
 window.addEventListener("hashchange", () => location.reload());   // a new link opened in the same tab only changes what's after the "#", so a browser won't reload by itself

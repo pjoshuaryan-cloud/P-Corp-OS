@@ -1,6 +1,6 @@
 // Lets the on-set page open with no signal, once it has opened once with some. It only keeps the page's own three files: never the list, ticks or token, which stay in the page's own storage.
 "use strict";
-const CACHE = "on-set-1";
+const CACHE = "on-set-2";
 const FILES = ["on_set.html", "on_set.js", "on_set_logic.js"];
 
 self.addEventListener("install", (event) => {

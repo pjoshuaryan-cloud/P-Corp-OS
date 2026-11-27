@@ -47,6 +47,10 @@
   .shot.must .what { font-weight: 650; }
   .shot.done { border-color: #2f5f4c; }
   .meta { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .kind { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; margin-right: 6px; vertical-align: 1px; }
+  .kind.video { background: var(--accent); color: var(--accent-ink); }
+  .kind.photo { background: var(--warn); color: var(--warn-ink); }
+  .kind-count { display: block; margin-top: 3px; }
   .by { display: block; color: var(--good); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
   .empty { color: var(--muted); text-align: center; padding: 34px 12px; }
   .bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
@@ -111,6 +115,7 @@
     <label class="field">Size<select id="shotSize"></select></label>
     <label class="field">Priority<select id="shotPriority"></select></label>
   </div>
+  <label class="field">Video or photo<select id="shotKind"></select></label>
   <label class="field">Who's shooting it (optional)<input id="shotOwner" type="text" maxlength="40" list="ownerList" autocomplete="off" placeholder="A-cam"></label>
   <datalist id="ownerList"></datalist>
   <div class="actions"><button id="shotDelete" class="danger" type="button">Remove</button><button id="shotCancel" type="button">Cancel</button><button id="shotSave" class="primary" type="button">Save</button></div>
