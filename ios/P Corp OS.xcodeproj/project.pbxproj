@@ -8,10 +8,12 @@
 
 /* Begin PBXFileReference section */
 		7FDA52F8302D0EDD00F1FCBB /* P Corp OS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "P Corp OS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		7FDA7001302D0EE000F1FCBB /* Light Meter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Light Meter.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXBuildFile section */
 		7FDA6003302D0EE000F1FCBB /* PCorpKit in Frameworks */ = {isa = PBXBuildFile; productRef = 7FDA6002302D0EE000F1FCBB /* PCorpKit */; };
+		7FDA7002302D0EE000F1FCBB /* PCorpKit in Frameworks */ = {isa = PBXBuildFile; productRef = 7FDA7003302D0EE000F1FCBB /* PCorpKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -22,6 +24,13 @@
 			);
 			target = 7FDA52F7302D0EDD00F1FCBB /* P Corp OS */;
 		};
+		7FDA700C302D0EE000F1FCBB /* Exceptions for "Light Meter" folder in "Light Meter" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				LaunchInfo.plist,
+			);
+			target = 7FDA7005302D0EE000F1FCBB /* Light Meter */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -31,6 +40,14 @@
 				7FDA6004302D0EE000F1FCBB /* Exceptions for "P Corp OS" folder in "P Corp OS" target */,
 			);
 			path = "P Corp OS";
+			sourceTree = "<group>";
+		};
+		7FDA7004302D0EE000F1FCBB /* Light Meter */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7FDA700C302D0EE000F1FCBB /* Exceptions for "Light Meter" folder in "Light Meter" target */,
+			);
+			path = "Light Meter";
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -44,6 +61,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7FDA7007302D0EE000F1FCBB /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7FDA7002302D0EE000F1FCBB /* PCorpKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -51,6 +76,7 @@
 			isa = PBXGroup;
 			children = (
 				7FDA52FA302D0EDD00F1FCBB /* P Corp OS */,
+				7FDA7004302D0EE000F1FCBB /* Light Meter */,
 				7FDA52F9302D0EDD00F1FCBB /* Products */,
 			);
 			sourceTree = "<group>";
@@ -59,6 +85,7 @@
 			isa = PBXGroup;
 			children = (
 				7FDA52F8302D0EDD00F1FCBB /* P Corp OS.app */,
+				7FDA7001302D0EE000F1FCBB /* Light Meter.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -89,6 +116,29 @@
 			productReference = 7FDA52F8302D0EDD00F1FCBB /* P Corp OS.app */;
 			productType = "com.apple.product-type.application";
 		};
+		7FDA7005302D0EE000F1FCBB /* Light Meter */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7FDA7009302D0EE000F1FCBB /* Build configuration list for PBXNativeTarget "Light Meter" */;
+			buildPhases = (
+				7FDA7006302D0EE000F1FCBB /* Sources */,
+				7FDA7007302D0EE000F1FCBB /* Frameworks */,
+				7FDA7008302D0EE000F1FCBB /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7FDA7004302D0EE000F1FCBB /* Light Meter */,
+			);
+			name = "Light Meter";
+			packageProductDependencies = (
+				7FDA7003302D0EE000F1FCBB /* PCorpKit */,
+			);
+			productName = "Light Meter";
+			productReference = 7FDA7001302D0EE000F1FCBB /* Light Meter.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -100,6 +150,9 @@
 				LastUpgradeCheck = 2660;
 				TargetAttributes = {
 					7FDA52F7302D0EDD00F1FCBB = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					7FDA7005302D0EE000F1FCBB = {
 						CreatedOnToolsVersion = 26.6;
 					};
 				};
@@ -122,6 +175,7 @@
 			projectRoot = "";
 			targets = (
 				7FDA52F7302D0EDD00F1FCBB /* P Corp OS */,
+				7FDA7005302D0EE000F1FCBB /* Light Meter */,
 			);
 		};
 /* End PBXProject section */
@@ -134,10 +188,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7FDA7008302D0EE000F1FCBB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		7FDA52F4302D0EDD00F1FCBB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7FDA7006302D0EE000F1FCBB /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -349,6 +417,68 @@
 			};
 			name = Release;
 		};
+		7FDA700A302D0EE000F1FCBB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = BNZ9L3G83L;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Light Meter";
+				INFOPLIST_FILE = "Light Meter/LaunchInfo.plist";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Light Meter uses the camera to read white paper, a grey card or the scene and work out white balance and exposure for your camera.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "media.alphamode.pcorpos.lightmeter";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		7FDA700B302D0EE000F1FCBB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = BNZ9L3G83L;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Light Meter";
+				INFOPLIST_FILE = "Light Meter/LaunchInfo.plist";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Light Meter uses the camera to read white paper, a grey card or the scene and work out white balance and exposure for your camera.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "media.alphamode.pcorpos.lightmeter";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -370,6 +500,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		7FDA7009302D0EE000F1FCBB /* Build configuration list for PBXNativeTarget "Light Meter" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7FDA700A302D0EE000F1FCBB /* Debug */,
+				7FDA700B302D0EE000F1FCBB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -381,6 +520,10 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		7FDA6002302D0EE000F1FCBB /* PCorpKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PCorpKit;
+		};
+		7FDA7003302D0EE000F1FCBB /* PCorpKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = PCorpKit;
 		};

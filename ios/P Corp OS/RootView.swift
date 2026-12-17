@@ -88,6 +88,8 @@ struct RootView: View {
                         VenturesView()
                     case "POST":
                         PostView()
+                    case "Light Meter":
+                        LightMeterView()
                     case "Personal":
                         PersonalView()
                     case "Finance":

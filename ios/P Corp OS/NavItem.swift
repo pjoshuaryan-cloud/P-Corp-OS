@@ -20,6 +20,7 @@ struct NavItem: Identifiable {
         NavItem(title: "Trading Division", subtitle: "Markets & Strategies", systemImage: "chart.line.uptrend.xyaxis"),
         NavItem(title: "Ventures", subtitle: "Business Creation", systemImage: "lightbulb"),
         NavItem(title: "POST", subtitle: "Post-Production Prep", systemImage: "film"),
+        NavItem(title: "Light Meter", subtitle: "White Balance & Exposure", systemImage: "camera.metering.spot"),
         NavItem(title: "Personal", subtitle: "Life & Relationships", systemImage: "person"),
         NavItem(title: "Finance", subtitle: "Wealth & Investments", systemImage: "banknote"),
         NavItem(title: "Knowledge", subtitle: "Files & Insights", systemImage: "books.vertical"),
